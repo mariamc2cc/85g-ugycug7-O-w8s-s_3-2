@@ -1,0 +1,17 @@
+{
+ "lang": "en",
+ "engine": "kokoro",
+ "voice": "am_liam",
+ "speed": 1.18,
+ "maxGap": 0.18,
+ "fps": 30,
+ "lufs": -14,
+ "true_peak": -1.8,
+ "keepCaps": [],
+ "name": "proof_of_concept",
+ "format": "short",
+ "scale": 1.0,
+ "msaa": 0,
+ "noPost": false,
+ "out_fps": 30
+}

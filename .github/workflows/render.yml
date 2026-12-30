@@ -1,0 +1,49 @@
+# W8 A Sec 2 — parallel frame-render farm (GitHub Actions matrix)
+# Repo layout: engine/ = DunYT1 blocky-story-3d, studio/ = current project (script, timing, web, config)
+# Triggered by the agent via API with inputs: chunks JSON + fps. Each matrix job renders one frame range on its own 4-core runner.
+name: render-chunks
+on:
+  workflow_dispatch:
+    inputs:
+      chunks:
+        description: 'JSON array of {"i":0,"f0":0,"f1":99}'
+        required: true
+      fps:
+        description: 'frames per second'
+        default: '30'
+        required: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include: ${{ fromJson(inputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: cache playwright chromium
+        uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-chromium-1
+      - name: install engine + browser
+        working-directory: engine
+        run: |
+          npm install
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+      - name: render chunk ${{ matrix.i }} (frames ${{ matrix.f0 }}..${{ matrix.f1 }})
+        run: WORKERS=1 node engine/scripts/render.mjs studio frames ${{ inputs.fps }} ${{ matrix.f0 }} ${{ matrix.f1 }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-chunk-${{ matrix.i }}
+          path: studio/frames/
+          if-no-files-found: error
+          retention-days: 2
